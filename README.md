@@ -25,8 +25,12 @@ On Vercel, import the repository as is: `vercel.json` publishes `dist`, and `api
 
 Saved prep is local to the browser profile and site origin. Backups contain prep data, exclude provider settings, and should stay private. API keys are stored unencrypted in browser storage. Use only a trusted profile. Never put a real key in source control. Optional API actions send selected data to the configured provider. Review the prompt before sharing it.
 
+## Scheduled card cutting
+
+`automation/` finds new sources for your arguments every day (news search, open-access papers, think-tank feeds and your own links), cuts and checks cards with the app's own code, and delivers a Word backfile plus a Library import file, as a download from the GitHub run or into a Google Drive folder. See [automation/README.md](automation/README.md).
+
 ## Development
 
-Run `node tests-prep.cjs`, `node tests-cutter.cjs` and `node tests-fetch.cjs` with Node.js 22 or newer. After editing the inline script in `dist/index.html`, run `node update-csp-hash.cjs` so the Content-Security-Policy hash matches (the page won't run otherwise). Pass an existing output directory as an argument to generate sample Word files. The tests check the inline script hash, evidence handling, timing, organization, backups, AI reply validation, and document creation.
+Run `node tests-prep.cjs`, `node tests-cutter.cjs`, `node tests-fetch.cjs` and (after `npm install --prefix automation`) `node tests-auto.cjs` with Node.js 22 or newer. After editing the inline script in `dist/index.html`, run `node update-csp-hash.cjs` so the Content-Security-Policy hash matches (the page won't run otherwise). Pass an existing output directory as an argument to generate sample Word files. The tests check the inline script hash, evidence handling, timing, organization, backups, AI reply validation, and document creation.
 
 The deployable files are in `dist`, plus `api/` and `server/` for link import. Word exports use Verbatim-style names (heading 4 tags, Emphasis, Style Underline, Cite). `dist/readability.js` is Mozilla Readability 0.6.0 (Apache-2.0). Publishing a copy of the code elsewhere does not automatically change the original live site.

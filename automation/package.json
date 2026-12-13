@@ -1,0 +1,8 @@
+{
+  "name": "card-cutting-automation",
+  "private": true,
+  "description": "Scheduled source finding and card cutting for Debate Card Cutter.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node run.cjs" },
+  "dependencies": { "linkedom": "0.18.12" }
+}

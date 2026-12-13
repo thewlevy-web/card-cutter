@@ -1,0 +1,24 @@
+{
+  "topic": "Nov–Dec 2026 PF — edit these arguments for your resolution",
+  "arguments": [
+    {
+      "claim": "Joining the nuclear ban treaty would strengthen the norm against nuclear use",
+      "queries": ["nuclear weapons ban treaty norm", "TPNW nonproliferation norms"]
+    },
+    {
+      "claim": "The nuclear ban treaty cannot verify disarmament",
+      "queries": ["TPNW verification", "nuclear ban treaty verification problems"]
+    }
+  ],
+  "sources": { "news": true, "academic": true, "feeds": true },
+  "feeds": [],
+  "links": [],
+  "method": "quick",
+  "length": "medium",
+  "days": 7,
+  "scholarDays": 365,
+  "perQuery": 4,
+  "maxCards": 12,
+  "minRelevance": 0.34,
+  "contactEmail": ""
+}

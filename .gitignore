@@ -5,3 +5,5 @@
 Debate-prep-*.json
 node_modules/
 .DS_Store
+automation/out/
+automation/state/

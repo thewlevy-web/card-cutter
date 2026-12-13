@@ -1,0 +1,75 @@
+# Scheduled card cutting. Edit automation/config.json for your arguments, then let this run daily
+# (or press "Run workflow" on the Actions tab). Each run attaches a Word backfile, a Library import
+# file and a report; with Google Drive secrets set it also uploads the files to your Drive folder.
+name: Auto-cut cards
+
+on:
+  schedule:
+    - cron: "17 13 * * *"   # daily at 13:17 UTC (5:17 a.m. Pacific in winter)
+  workflow_dispatch:
+    inputs:
+      max_cards:
+        description: "Most cards to cut this run (blank uses config.json)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-cards
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: automation/package-lock.json
+
+      - name: Install
+        run: npm ci --prefix automation
+
+      # Remembers which sources were already cut, so each run only brings new cards.
+      - name: Restore memory of sources already cut
+        uses: actions/cache/restore@v4
+        with:
+          path: automation/state
+          key: auto-cards-state-${{ github.run_id }}
+          restore-keys: auto-cards-state-
+
+      - name: Find sources and cut cards
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_SERVICE_ACCOUNT: ${{ secrets.GDRIVE_SERVICE_ACCOUNT }}
+          GDRIVE_CONVERT: ${{ vars.GDRIVE_CONVERT }}
+          CUTTER_OUT: ${{ runner.temp }}/cards
+          MAX_CARDS: ${{ inputs.max_cards }}
+        run: node automation/run.cjs automation/config.json
+
+      - name: Save memory of sources already cut
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: automation/state
+          key: auto-cards-state-${{ github.run_id }}
+
+      - name: Attach cards to this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-cards-${{ github.run_number }}
+          path: ${{ runner.temp }}/cards
+          if-no-files-found: ignore
+          retention-days: 30
