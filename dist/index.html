@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-49g/ApVzgfhQYpMeo4RyN+wf9qvOx3Kaxt6RARSCGsQ='; connect-src https://generativelanguage.googleapis.com https://api.openai.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-dyZRZaux8iyApx5+nkXDogg2vrOx+CJ+W1gWLhK6Rps='; connect-src https://generativelanguage.googleapis.com https://api.openai.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="description" content="Cut debate evidence on your device or with ChatGPT without an API key. Copy formatted evidence to Word or Google Docs.">
 <title>Debate Card Cutter • Cases and Blockfiles</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23007356' rx='10'/%3E%3Cg fill='none' stroke='white' stroke-width='2.6'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='12' cy='28' r='4'/%3E%3Cpath d='M15 15 31 29M15 25 31 11'/%3E%3C/g%3E%3C/svg%3E">
@@ -217,6 +217,24 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
 #transfer .dialog-actions .btn{font-size:.92rem}
 #editor .message,#transfer .message{margin-top:10px}
 #rows{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:clamp(140px,32vh,440px);overscroll-behavior:contain}
+#rows{padding:12px 14px;font-size:.95rem;line-height:1.75;user-select:text;cursor:text;color:var(--muted)}
+#rows p{margin:0 0 10px}#rows p:last-child{margin:0}
+#rows .mk-underline,.word-tools .mk-underline{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#rows .mk-highlight,.word-tools .mk-highlight{color:#141c18;text-decoration:underline;text-underline-offset:2px;font-weight:600;background:#fef08a}
+#rows .flash{outline:2px solid var(--alert);outline-offset:1px;border-radius:2px}
+.word-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 8px}
+.word-tools .btn{min-height:36px;padding:6px 11px;font-size:.88rem;gap:6px}
+.word-tools kbd{position:static;letter-spacing:0;background:none;font:600 .7rem var(--text);border:1px solid var(--frame);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+.word-tools .snap{display:flex;gap:6px;align-items:center;font-size:.86rem;color:var(--muted);margin-left:auto}
+.card-checks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.card-checks:empty{display:none}
+.card-checks li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-size:.86rem;line-height:1.4;padding:7px 9px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+.card-checks li[data-start]{cursor:pointer}.card-checks li[data-start]:hover{border-color:var(--frame)}
+.card-checks b{font-size:.72rem;border-radius:5px;padding:1px 6px;font-weight:700}
+.card-checks .error b{background:var(--alertbg);color:var(--alert)}
+.card-checks .warn b{background:#fff4dd;color:#8a5300}
+.card-checks .note b{background:var(--light);color:var(--accent)}
+.card-checks .clear{grid-template-columns:1fr;background:var(--wash);color:var(--accent);border-color:transparent}
 .sentence{display:grid;grid-template-columns:1fr 119px;gap:12px;align-items:center;padding:12px 13px}
 .sentence+.sentence{border-top:1px solid var(--line)}
 .sentence label{font-size:.94rem;line-height:1.47;color:var(--muted);overflow-wrap:anywhere}
@@ -442,6 +460,7 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
           <button type="button" id="adjust" class="textbtn main-action"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-pen"/></svg>Adjust</button>
           <span><svg class="icon" aria-hidden="true"><use href="#ico-clock"/></svg><span id="duration"></span></span>
         </div>
+        <ul id="checks" class="card-checks" aria-label="Card checks"></ul>
         <button type="button" class="btn primary" id="copy"><svg class="icon" aria-hidden="true"><use href="#ico-copy"/></svg><span>Copy card for Word / Docs</span></button>
         <div id="copy-note" role="status" class="message" hidden></div>
         <div id="card-destinations">
@@ -500,8 +519,16 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
   <label class="label" for="edit-cite">Citation</label>
   <textarea id="edit-cite" class="control" rows="2"></textarea>
   <div id="rows-panel">
-    <div class="labelrow"><span>Original sentences</span><span id="edit-clock" class="optional"></span></div>
-    <div id="rows" tabindex="0" aria-label="Adjust sentence formatting"></div>
+    <div class="labelrow"><span>Evidence</span><span id="edit-clock" class="optional"></span></div>
+    <div class="word-tools" role="toolbar" aria-label="Formatting">
+      <button type="button" class="btn" data-mark="2"><span class="mk-highlight">Highlight</span><kbd>H</kbd></button>
+      <button type="button" class="btn" data-mark="1"><span class="mk-underline">Underline</span><kbd>U</kbd></button>
+      <button type="button" class="btn" data-mark="0">Context<kbd>X</kbd></button>
+      <label class="snap"><input type="checkbox" id="snap"> Whole sentences</label>
+      <button type="button" class="textbtn" id="undo-mark">Undo</button>
+    </div>
+    <div id="rows" tabindex="0" aria-label="Card text. Select words, then press H to highlight, U to underline or X for context."></div>
+    <ul id="edit-checks" class="card-checks"></ul>
   </div>
   <div id="edit-warning" class="message" hidden role="alert"></div>
   <div class="dialog-actions"><button class="btn" data-close>Cancel</button><button type="button" id="save-edit" class="btn primary">Apply changes</button></div>
@@ -510,7 +537,7 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
   <div class="dialog-heading"><h2 id="guide-title">How it works</h2><button class="iconbtn" data-close aria-label="Close guide"><svg class="icon"><use href="#ico-close"/></svg></button></div>
   <p>Start with the source name, date, and URL. Paste the original article, add an optional claim, and choose a length.</p>
   <h3>Quick cut</h3>
-  <p>Press <b>Cut Card</b> to get a local first draft. The app ranks sentences using your keywords, recurring terms, and evidence such as statistics. It can miss context. Use <b>Adjust</b> to check the tag, citation, and each sentence.</p>
+  <p>Press <b>Cut Card</b> to get a local first draft. The app ranks sentences using your keywords, recurring terms, and evidence such as statistics. It can miss context. Use <b>Adjust</b> to check the tag and citation, then select words and press <b>H</b> to highlight, <b>U</b> to underline or <b>X</b> for context. The checks under the card flag skipped negations, tags that claim more than the evidence, and source details left over from another article.</p>
   <h3>ChatGPT</h3>
   <p>Choose <b>Copy prompt for ChatGPT</b>. Send the prompt in your own ChatGPT conversation and copy its reply back here. ChatGPT picks sentence numbers. The cutter retrieves the exact words from your source. No API key is needed.</p>
   <h3>API key</h3>
@@ -723,7 +750,8 @@ function cleanLayout(text){
     .replace(/(?:&nbsp;|&#0*160;|&#x0*a0;)/gi," ")
     .replace(/(?:&shy;|\u00ad)(?:[ \t]*\n[ \t]*(?=\p{L}))?/giu,"")
     .replace(/[\u200b\u2060\ufeff]/g,"")
-    .replace(/[^\S\n]+/gu," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+    .replace(/[^\S\n]+/gu," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n")
+    .replace(/(\p{Ll}{2,})-\n(?=\p{Ll})/gu,"$1").trim();
 }
 function cleanArticle(raw){
   // Handle literal web formatting copied as text without parsing live HTML.
@@ -731,11 +759,14 @@ function cleanArticle(raw){
     .replace(/<\/?(?:br|p|div|li|h[1-6]|blockquote|section|article|tr|hr)(?:\s[^<>]*)?\/?>/gi,"\n")
     .replace(/<\/?(?:span|strong|em|b|i|u|mark|font|a|o:p)(?:\s[^<>]*)?>/gi,"");
   // Isolate page controls and dividers so they can't be grouped into a quote.
-  // Keep them available in Full text and in the sentence editor.
+  // Keep them available in Full text and in the word editor.
   return cleanLayout(text).split("\n").map(line=>isPageLabel(line)?"\n"+line+"\n":line)
     .join("\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 function isPageLabel(line){
+  if(/^(?:this content )?downloaded (?:from|by)\b|^all use subject to\b|^\d{1,4}$|^(?:figure|fig\.|table|chart|exhibit|photo|image|source|credit)\s*[\d:.(-]/i.test(line)&&line.length<200)return true;
+  const letters=line.replace(/[^A-Za-z]/g,"");
+  if(line.length<=90&&letters.length>=4&&/\d/.test(line)&&!/[.!?]["”’)]?$/.test(line)&&letters.replace(/[^A-Z]/g,"").length/letters.length>.85)return true;
   return /^(?:skip to (?:main )?content|share(?: this (?:article|post)| on (?:facebook|twitter|linkedin|x))?|advertisement|cookie (?:settings|preferences)|accept all cookies|manage cookies|sign (?:up|in)|log in|subscribe(?: now)?|read more|page \d+(?: of \d+)?|[-_=*•·─]{3,})$/i.test(line);
 }
 const singleLine=text=>cleanLayout(text).replace(/\n+/g," ");
@@ -937,6 +968,88 @@ function importChat(job,text){
     }
   }
   return fromRows(job.draft.article,job.rows,levels,output.tag,output.citation);
+}
+
+// Word-level editing. levels[i] is 0 context, 1 underline or 2 highlight for
+// article character i. Every edit is rebuilt into pieces over the same string.
+function charLevels(card){
+  const out=new Uint8Array(card.article.length);
+  for(const p of card.pieces)out.fill(p.style==="highlight"?2:p.style==="underline"?1:0,p.start,p.end);
+  return out;
+}
+function fromLevels(article,levels,tag,citation){
+  ensure(typeof tag==="string"&&tag.trim()&&typeof citation==="string"&&citation.trim(),"A tag and citation are required.");
+  ensure(levels.length===article.length,"The source changed. Start a fresh cut.");
+  const style=["context","underline","highlight"],pieces=[];
+  // Whitespace between two marked words takes their shared level, so runs read continuously.
+  const at=i=>/\s/u.test(article[i])?-1:levels[i];
+  let start=0,cur=null;
+  for(let i=0;i<=article.length;i++){
+    let v=i<article.length?at(i):null;
+    if(v===-1){let a=i,b=i;while(a>0&&/\s/u.test(article[a-1]))a--;while(b<article.length&&/\s/u.test(article[b]))b++;
+      v=a>0&&b<article.length?Math.min(levels[a-1],levels[b]):0;}
+    if(v!==cur){if(cur!==null&&i>start)pieces.push({start,end:i,style:style[cur]});start=i;cur=v}
+  }
+  ensure(pieces.some(p=>p.style==="highlight"),"Highlight at least a few words to read.");
+  ensure(pieces.map(p=>article.slice(p.start,p.end)).join("")===article,"The source check failed. Try again.");
+  const rows=sentences(article),lv=rows.map(r=>pieces.reduce((n,p)=>p.start<r.end&&p.end>r.start?Math.max(n,p.style==="highlight"?2:p.style==="underline"?1:0):n,0));
+  return {article,pieces,tag:tag.trim(),citation:citation.trim(),rows,levels:lv};
+}
+// Integrity checks: warn, never block. Each issue may point at an article offset.
+const NEG=/^(?:not|no|never|none|nor|neither|nobody|nothing|without|cannot|can[’']t|won[’']t|don[’']t|doesn[’']t|didn[’']t|isn[’']t|aren[’']t|wasn[’']t|weren[’']t|hasn[’']t|haven[’']t|shouldn[’']t|wouldn[’']t|couldn[’']t|unlikely|hardly|barely|fails?|failed)$/;
+const STRONG=/^(?:will|guarantees?|guaranteed|ensures?|always|certainly|definitely|inevitabl[ey]|must|proves?|causes?|destroys?|every|all)$/;
+const CERTAIN=/^(?:will|always|certainly|definitely|inevitabl[ey]|must|ensures?|undoubtedly)$/;
+const HEDGE=/^(?:may|might|could|possibly|potentially|perhaps|suggests?|likely|probably|uncertain|unclear)$/;
+const QUALIFIER=/\b(?:however|but|although|though|caveats?|limitations?|does not mean|doesn[’']t mean|not necessarily|unclear|critics|on the other hand|nevertheless|nonetheless|only|exceptions?|uncertain|preliminary)\b/i;
+const bare=w=>w.toLowerCase().replace(/[‘’]/g,"'").replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}%']+$/gu,"");
+const numbersIn=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(n=>n.replace(/,/g,""));
+function cardWords(card){
+  const lv=charLevels(card);
+  return Array.from(card.article.matchAll(/\S+/gu),m=>{
+    let top=0,all=2;for(let i=m.index;i<m.index+m[0].length;i++){top=Math.max(top,lv[i]);all=Math.min(all,lv[i])}
+    return {start:m.index,end:m.index+m[0].length,text:m[0],level:top,read:all===2||lv[m.index]===2};
+  });
+}
+function checkCard(card,opts={}){
+  const issues=[],add=(level,msg,start)=>issues.push({level,msg,start});
+  const tag=singleLine(card.tag||""),words=cardWords(card),read=words.filter(w=>w.read);
+  if(!read.length){add("error","Nothing is highlighted, so there is nothing to read.");return issues}
+  if(opts.metaStale)add("error","The source details were entered for a different article. Check the citation before using this card.");
+  const rows=card.rows??sentences(card.article),rowOf=s=>rows.findIndex(r=>s>=r.start&&s<r.end);
+  words.forEach((w,i)=>{
+    if(w.read||!NEG.test(bare(w.text)))return;
+    const r=rows[rowOf(w.start)];if(!r)return;
+    const inRow=words.filter(x=>x.start>=r.start&&x.end<=r.end);
+    const before=inRow.some(x=>x.read&&x.start<w.start),after=inRow.some(x=>x.read&&x.start>w.start);
+    if(before&&after||(words[i+1]?.read&&after)||(words[i-1]?.read&&before))
+      add("error","The highlighting skips “"+w.text.replace(/[,.;:]$/,"")+"”, which can reverse the meaning.",w.start);
+  });
+  if(tag){
+    const rw=read.map(w=>bare(w.text)),tw=tag.split(/\s+/).map(bare);
+    const strong=[...tw.filter(w=>CERTAIN.test(w)),...tw.filter(w=>STRONG.test(w)&&!CERTAIN.test(w))],hedges=[...new Set(rw.filter(w=>HEDGE.test(w)))];
+    if(strong.length&&hedges.length&&!rw.some(w=>CERTAIN.test(w)))
+      add("warn","The tag says “"+strong[0]+"” but the highlighted text says “"+hedges.slice(0,2).join("”, “")+"”. Match the tag to the evidence.");
+    const readNums=new Set(numbersIn(read.map(w=>w.text).join(" "))),allNums=new Set(numbersIn(card.article));
+    for(const n of new Set(numbersIn(tag)))if(!readNums.has(n))
+      add("warn",allNums.has(n)?"The tag’s number "+n+" is in the article but not in the highlighted text.":"The tag’s number "+n+" isn’t anywhere in the article.");
+    const tk=[...keywords(tag)],rk=keywords(read.map(w=>w.text).join(" "));
+    if(tk.length>=3&&tk.filter(k=>!rk.has(k)).length/tk.length>.66)add("note","Most of the tag’s key words aren’t in the highlighted text. Check that the card says what the tag claims.");
+  }
+  const hl=new Set(read.map(w=>rowOf(w.start)));
+  const near=new Set([...hl].flatMap(i=>[i-1,i+1]));
+  for(const i of near){
+    if(i<0||i>=rows.length||hl.has(i)||!QUALIFIER.test(rows[i].text)||isPageLabel(rows[i].text))continue;
+    const t=singleLine(rows[i].text);
+    add("note","Unread qualifier next to the card: “"+(t.length>140?t.slice(0,137)+"…":t)+"”",rows[i].start);
+  }
+  let pieces=0;words.forEach((w,i)=>{if(w.read&&!words[i-1]?.read)pieces++});
+  if(read.length>=12&&pieces>read.length/3)add("note","The highlighting is in "+pieces+" small pieces. Read it aloud to make sure it still flows.");
+  return issues;
+}
+function wordSet(t){return new Set((t.toLowerCase().match(/[\p{L}]{4,}/gu)||[]).slice(0,400))}
+function similarSource(a,b){
+  const x=wordSet(a),y=wordSet(b);if(!x.size||!y.size)return true;
+  let n=0;for(const w of x)if(y.has(w))n++;return n/Math.min(x.size,y.size)>=.3;
 }
 
 // End of the model and alignment functions.
@@ -1205,7 +1318,7 @@ function render(card,exampleMode=false){
   $("duration").textContent=durationLabel(card);
   $("proof").textContent=exampleMode?"Example card":"Exact match";
   $("verified").title=exampleMode?"Built-in example. No API call was made.":"Every evidence selection matches the article in source order.";
-  preview("ready");setView("compact");
+  preview("ready");setView("compact");drawChecks($("checks"),card);
 }
 function moveTo(id){
   if(window.matchMedia("(max-width:880px)").matches)
@@ -1224,6 +1337,9 @@ function invalidate(){
 }
 form.addEventListener("input",e=>{
   clearTransfer();
+  // Source details belong to the article they were typed for, or to the first article pasted after them.
+  if(e.target.id==="metadata")metaArticle=article.value;
+  else if(e.target===article&&(!$("metadata").value.trim()||!metaArticle.trim()))metaArticle=$("metadata").value.trim()?article.value:"";
   if(e.target.name==="length" && isSample){
     render(sampleCard(selectedLength(),dateToday()),true);return;
   }
@@ -1247,7 +1363,7 @@ function hasDraft(){return !!(article.value||$("metadata").value||$("tag").value
 function loadExample(){
   if(pending)return;
   function apply(){
-    invalidate();$("metadata").value=example.meta;$("tag").value=example.tag;article.value=example.article;
+    invalidate();$("metadata").value=example.meta;$("tag").value=example.tag;article.value=example.article;metaArticle=example.article;
     article.scrollTop=0;wordCount();
     render(sampleCard(selectedLength(),dateToday()),true);
     notify("Example loaded. No API key used.");moveTo("preview");
@@ -1259,7 +1375,7 @@ $("example").onclick=loadExample;
 $("guide-example").onclick=()=>{$("guide").close();loadExample()};
 $("clear").onclick=()=>{
   function reset(){
-    form.reset();invalidate();wordCount();$("metadata").focus();moveTo("source-heading");
+    form.reset();invalidate();wordCount();metaArticle="";$("metadata").focus();moveTo("source-heading");
   }
   if(!isSample&&hasDraft())ask("Clear source material?","This clears the article, source details, tag, and preview.","Clear",reset);
   else reset();
@@ -1376,7 +1492,7 @@ function setMethod(next){
   $("privacy-summary").textContent=api?"Keys are saved in this browser and sent only to the selected provider.":
     chat?"Nothing is sent automatically. You decide what to paste into ChatGPT.":"Quick cut works locally. Your article stays in this tab.";
   $("blank-sub").textContent=chat?"Add your source and article, then copy a prompt to use in this chat or any ChatGPT conversation.":
-    api?"Cut a card to preview the citation, underlined evidence, and highlighted text.":"Paste your article to get a first cut. You can adjust every sentence before copying.";
+    api?"Cut a card to preview the citation, underlined evidence, and highlighted text.":"Paste your article to get a first cut. You can adjust every word before copying.";
   $("tag").placeholder=next==="local"?"Leave blank to use a key sentence":"Leave blank to find the strongest claim";
   say($("form-error"));
 }
@@ -1458,63 +1574,118 @@ function cutByMethod(){
     if(method==="chat")startChat(d);
     else{
       localResult(quickCut(d),"local");
-      notify("Local draft ready. Use Adjust to review each sentence.");
+      notify("Local draft ready. Use Adjust to refine it word by word.");
     }
   }catch(err){
     say($("form-error"),err instanceof CutterError?err.message:"This source couldn’t be split into sentences. Try a shorter passage.");
   }
 }
-let editable=null;
-function editCount(){
-  if(!editable?.rows)return;
-  const total=editable.rows.reduce((t,r,i)=>t+(editable.levels[i]===2?countWords(r.text):0),0);
-  $("edit-clock").textContent=total.toLocaleString()+" highlighted "+(total===1?"word":"words");
+let editable=null,metaArticle="";
+// Source details typed for one article shouldn't silently follow another.
+const metaStale=()=>!!($("metadata").value.trim()&&metaArticle&&!similarSource(metaArticle,article.value));
+const checkLabels={error:"Fix",warn:"Check",note:"Note"};
+function drawChecks(list,card){
+  const issues=checkCard(card,{metaStale:metaStale()}).sort((a,b)=>["error","warn","note"].indexOf(a.level)-["error","warn","note"].indexOf(b.level));
+  list.replaceChildren(...(issues.some(i=>i.level!=="note")?[]:[Object.assign(document.createElement("li"),{className:"clear",textContent:"No problems found in the highlighting or tag."})]),
+    ...issues.map(i=>{
+      const li=document.createElement("li"),b=document.createElement("b"),t=document.createElement("span");
+      li.className=i.level;b.textContent=checkLabels[i.level];t.textContent=i.msg;li.append(b,t);
+      if(i.start!=null){li.dataset.start=i.start;li.tabIndex=0;li.title="Show in the editor"}
+      return li;
+    }));
 }
-$("adjust").onclick=()=>{
-  if(!currentCard)return;
-  editable={...currentCard,levels:currentCard.levels?[...currentCard.levels]:null};
-  $("edit-tag").value=editable.tag;
-  $("edit-cite").value=editable.citation;
-  say($("edit-warning"));show($("rows-panel"),!!editable.rows);
-  const rows=$("rows");rows.replaceChildren();
-  let focusRow=null;
-  if(editable.rows){
-    const frag=document.createDocumentFragment();
-    editable.rows.forEach((row,i)=>{
-      const line=document.createElement("div");line.className="sentence";
-      line.dataset.level=String(editable.levels[i]);
-      const label=document.createElement("label"), phrase=document.createElement("span");
-      phrase.textContent=row.text;label.append(phrase);
-      const box=document.createElement("div");box.className="inset";
-      const sel=document.createElement("select");
-      sel.id="line-"+i;label.htmlFor=sel.id;sel.className="control";
-      sel.setAttribute("aria-label","Format sentence "+(i+1));
-      ["Context","Underline","Highlight"].forEach((name,n)=>{
-        const opt=document.createElement("option");opt.value=String(n);opt.textContent=name;sel.append(opt);
-      });
-      sel.value=String(editable.levels[i]);
-      sel.onchange=()=>{editable.levels[i]=Number(sel.value);line.dataset.level=sel.value;editCount();say($("edit-warning"))};
-      box.append(sel,document.querySelector(".chev").cloneNode(true));
-      line.append(label,box);frag.append(line);
-      if(!focusRow&&editable.levels[i]===2)focusRow=line;
-    });
-    rows.append(frag);editCount();
+function editCount(){
+  if(!editable)return;
+  const n=countWords(editable.article.split("").filter((c,i)=>editable.marks[i]===2||/\s/.test(c)&&editable.marks[i-1]===2).join("")||"");
+  $("edit-clock").textContent=n.toLocaleString()+" highlighted "+(n===1?"word":"words");
+}
+function drawWords(){
+  const {article,marks}=editable,rows=$("rows"),top=rows.scrollTop,cls=["","mk-underline","mk-highlight"];
+  const frag=document.createDocumentFragment();
+  for(const para of article.matchAll(/[^\n]+(?:\n[^\n]+)*/g)){
+    const p=document.createElement("p");let pos=para.index;
+    for(const w of para[0].matchAll(/\S+/gu)){
+      const s=para.index+w.index,e=s+w[0].length;
+      if(s>pos){const gap=document.createElement("span"),lv=Math.min(marks[pos-1]??0,marks[s]);gap.textContent=article.slice(pos,s).replace(/\n/g," ");if(lv)gap.className=cls[lv];p.append(gap)}
+      const span=document.createElement("span");span.dataset.s=s;span.dataset.e=e;span.textContent=w[0];
+      let lv=2;for(let i=s;i<e;i++)lv=Math.min(lv,marks[i]);
+      if(lv)span.className=cls[lv];p.append(span);pos=e;
+    }
+    frag.append(p);
   }
-  $("editor").showModal();
-  if(focusRow)rows.scrollTop=focusRow.offsetTop-rows.offsetTop-40;
-};
+  rows.replaceChildren(frag);rows.scrollTop=top;editCount();
+  drawChecks($("edit-checks"),{...editable,tag:$("edit-tag").value,pieces:piecesOf(editable)});
+}
+function piecesOf(ed){
+  const out=[],st=["context","underline","highlight"];let start=0;
+  for(let i=1;i<=ed.article.length;i++)if(i===ed.article.length||ed.marks[i]!==ed.marks[start]){out.push({start,end:i,style:st[ed.marks[start]]});start=i}
+  return out;
+}
+function selectedRange(){
+  const sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return null;
+  const range=sel.getRangeAt(0),rows=$("rows");if(!rows.contains(range.commonAncestorContainer))return null;
+  let a=Infinity,b=-1;
+  for(const el of rows.querySelectorAll("span[data-s]")){
+    if(!range.intersectsNode(el))continue;
+    if(range.endContainer.nodeType===3&&el.contains(range.endContainer)&&range.endOffset===0)continue;
+    if(range.startContainer.nodeType===3&&el.contains(range.startContainer)&&range.startOffset===range.startContainer.length)continue;
+    a=Math.min(a,+el.dataset.s);b=Math.max(b,+el.dataset.e);
+  }
+  if(b<0)return null;
+  if($("snap").checked){const rs=editable.rows;a=rs.find(r=>r.end>a)?.start??a;b=[...rs].reverse().find(r=>r.start<b)?.end??b}
+  return [a,b];
+}
+function markWords(level){
+  const r=selectedRange();
+  if(!r){say($("edit-warning"),"Select words in the evidence first, then press H, U or X.","note");return}
+  const [a,b]=r,m=editable.marks;
+  const isWord=i=>!/\s/u.test(editable.article[i]);
+  let all=true;for(let i=a;i<b;i++)if(isWord(i)&&m[i]!==level){all=false;break}
+  editable.undo.push(m.slice());if(editable.undo.length>100)editable.undo.shift();
+  // Pressing the same mark again removes it: highlight falls back to underline.
+  const next=all&&level===2?1:all&&level===1?0:level;
+  m.fill(next,a,b);
+  window.getSelection().removeAllRanges();say($("edit-warning"));drawWords();
+}
+function openEditor(focusAt){
+  if(!currentCard)return;
+  editable={article:currentCard.article,rows:currentCard.rows??sentences(currentCard.article),marks:charLevels(currentCard),undo:[]};
+  $("edit-tag").value=currentCard.tag;$("edit-cite").value=currentCard.citation;$("snap").checked=false;
+  say($("edit-warning"));show($("rows-panel"),true);
+  $("editor").showModal();drawWords();
+  const target=focusAt!=null?[...$("rows").querySelectorAll("span[data-s]")].find(el=>+el.dataset.e>focusAt):$("rows").querySelector(".mk-highlight");
+  if(target){target.scrollIntoView({block:"center"});if(focusAt!=null){target.classList.add("flash");setTimeout(()=>target.classList.remove("flash"),1800)}}
+}
+$("adjust").onclick=()=>openEditor();
+for(const list of [$("checks"),$("edit-checks")]){
+  const go=e=>{const li=e.target.closest("li[data-start]");if(!li)return;
+    if(list.id==="checks")openEditor(+li.dataset.start);
+    else{const el=[...$("rows").querySelectorAll("span[data-s]")].find(x=>+x.dataset.e>+li.dataset.start);if(el){el.scrollIntoView({block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}}};
+  list.addEventListener("click",go);list.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e)}});
+}
+document.querySelector(".word-tools").addEventListener("mousedown",e=>{if(e.target.closest("[data-mark]"))e.preventDefault()});
+document.querySelectorAll("[data-mark]").forEach(b=>b.onclick=()=>markWords(Number(b.dataset.mark)));
+$("undo-mark").onclick=()=>{if(!editable?.undo.length)return;editable.marks=editable.undo.pop();drawWords()};
+$("edit-tag").addEventListener("input",()=>{if(editable)drawChecks($("edit-checks"),{...editable,tag:$("edit-tag").value,pieces:piecesOf(editable)})});
+$("editor").addEventListener("keydown",e=>{
+  if(/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$("undo-mark").click();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const level={h:2,u:1,x:0}[e.key.toLowerCase()];
+  if(level!=null&&selectedRange()){e.preventDefault();markWords(level)}
+});
 $("save-edit").onclick=()=>{
   if(!editable)return;
   try{
     const tag=$("edit-tag").value.trim(),citation=$("edit-cite").value.trim();
     ensure(tag&&citation,"Enter both a tag and a citation.");
-    const revised=editable.rows?fromRows(editable.article,editable.rows,editable.levels,tag,citation):{...editable,tag,citation};
+    const revised=fromLevels(editable.article,editable.marks,tag,citation);
     $("editor").close();render(revised);
     $("proof").textContent="Adjusted";
     notify("Card updated. Source wording preserved.");
   }catch(e){say($("edit-warning"),e instanceof CutterError?e.message:"Review your selections and try again.")}
 };
-$("editor").addEventListener("close",()=>{editable=null;$("rows").replaceChildren();$("edit-tag").value="";$("edit-cite").value=""});
+$("editor").addEventListener("close",()=>{editable=null;$("rows").replaceChildren();$("edit-checks").replaceChildren();$("edit-tag").value="";$("edit-cite").value=""});
 setMethod("local");
 
 
