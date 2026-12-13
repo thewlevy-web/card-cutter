@@ -8,6 +8,7 @@ const SIDES=["AFF","NEG","Both"],STYLES=["Lay","Traditional","Technical"];
 const KEY="debate-prep.v1",uid=()=>crypto.randomUUID(),clone=val=>structuredClone(val);
 const norm=s=>String(s).toLowerCase().replace(/\s+/g," ").trim();
 const allCards=c=>c.conts.flatMap(t=>t.parts.flatMap(p=>p.cards));
+const reading=cards=>cards.filter(c=>!c.skip);
 const newCont=(title="")=>({title,parts:ROLES.map(()=>({note:"",cards:[]}))});
 const newCase=(name="")=>({id:uid(),name,side:"AFF",resolution:"",style:"Lay",pace:168,minutes:4,intro:"",outro:"",conts:[newCont()]});
 const newBlock=(folder="")=>({id:uid(),folder,title:"",answer:"",side:"Both",kind:"Defense",response:"",tags:"",star:false,cards:[]});
@@ -22,7 +23,7 @@ function validate(data){
   const card=v=>{
     const blocks=list(v.blocks,par=>list(par,r=>({style:one(r.style,["context","underline","highlight"]),text:str(r.text)})));
     must(blocks.length&&blocks.every(p=>p.length)&&blocks.some(p=>p.some(r=>r.text.trim())));
-    return {tag:str(v.tag),citation:str(v.citation),credit:str(v.credit),blocks};
+    return {tag:str(v.tag),citation:str(v.citation),credit:str(v.credit),blocks,...(v.skip===true?{skip:true}:{})};
   };
   must(data&&data.version===1);
   const db=blank();
@@ -82,14 +83,14 @@ function contDoc(t,i){
   const label="Contention "+(i+1)+(t.title.trim()?". "+t.title.trim():"");
   const out=[P(label,t.title.trim()?"speech":"heading")];
   t.parts.forEach(({note,cards},j)=>{
-    if(note.trim()||cards.length)out.push(P(ROLES[j],"caption"),P(note),...cards.flatMap(cardDoc));
+    if(note.trim()||reading(cards).length)out.push(P(ROLES[j],"caption"),P(note),...reading(cards).flatMap(cardDoc));
   });
   return out;
 }
 function caseDoc(c){
   return [P(c.side+"  /  "+caseName(c),"title"),P(c.name.trim()?c.resolution:"","note"),P(c.intro),...c.conts.flatMap(contDoc),P(c.outro)];
 }
-const blockDoc=(b,anchor)=>[P(b.title,"heading",anchor==null?{}:{anchor}),P([b.side,b.kind,b.answer?"Answers “"+b.answer+"”":""].filter(Boolean).join(" · "),"caption"),P(b.response),...b.cards.flatMap(cardDoc)];
+const blockDoc=(b,anchor)=>[P(b.title,"heading",anchor==null?{}:{anchor}),P([b.side,b.kind,b.answer?"Answers “"+b.answer+"”":""].filter(Boolean).join(" · "),"caption"),P(b.response),...reading(b.cards).flatMap(cardDoc)];
 function fileDoc(list,name){
   return [P(name,"title"),P("Contents","caption"),...list.map((b,i)=>P((i+1)+". "+b.title,"item",{target:i})),...list.flatMap((b,i)=>blockDoc(b,i))];
 }
@@ -158,6 +159,7 @@ function timingBar(pars,pace,minutes){
   const {words,sec,time}=D.timing(pars,pace),target=minutes*60,diff=Math.round(target-sec);
   return `<div class="timebar ${diff<0?"over":""}"><div class="spread"><strong>${time} <small>/ ${Math.floor(target/60)}:${String(Math.round(target%60)).padStart(2,"0")}</small></strong><span>${words.toLocaleString()} spoken words</span></div><progress value="${Math.min(sec,target)}" max="${target}"></progress><div class="spread"><span>${pace} WPM</span><span>${diff===0?"On time":Math.abs(diff)+"s "+(diff<0?"over":"left")}</span></div></div>`;
 }
+const readToggle=(action,card,val)=>act(action,card.skip?"Skipped":"Reading","",val,"read-toggle",`aria-pressed="${!card.skip}" title="${card.skip?"Skipped: not timed or included. Click to read it.":"Timed and included. Click to skip it."}"`);
 function summarize(card){return `<strong>${E(card.tag||bodyText(card).slice(0,80))}</strong><small>${E(card.credit||card.citation.slice(0,50)||"Missing citation")} · ${words(card)} spoken words</small>`}
 function caseOptions(){return db.cases.map(c=>[c.id,c.side+" · "+caseName(c)])}
 function renderCase(){
@@ -180,7 +182,7 @@ function renderCase(){
     <div class="preview-paper" id="case-paper" tabindex="0"></div>
     <div id="case-check"></div>
     <div class="doc-actions">${mainBtn("case-copy",caseRead?"Copy speech":"Copy case","copy")}${act("case-doc","Word","download")}</div>
-    <small class="timing-note">Time includes highlights, oral credits, named contentions and speech text.</small></aside></div>`+localNote();
+    <small class="timing-note">Time includes highlights, oral credits, named contentions and speech text. Skipped cards are left out.</small></aside></div>`+localNote();
   refreshCase();
 }
 function contentionPanel(t,i,c){
@@ -193,7 +195,7 @@ function contentionPanel(t,i,c){
       ${area("part-"+i+"-"+j,p.note,HINT[j],1,'aria-label="'+ROLES[j]+' speech text"')}
       ${p.cards.map((card,k)=>{
         const val=[i,j,k].join(",");
-        return `<div class="evidence-row" draggable="true" data-drag="${val}">${ico("drag")}<button data-do="case-edit" data-val="${val}" class="card-summary" title="Edit this card">${summarize(card)}</button>${only("card-move","Move card","folder",val)}${only("case-detach","Remove card","close",val)}</div>`;
+        return `<div class="evidence-row${card.skip?" skipped":""}" draggable="true" data-drag="${val}">${ico("drag")}<button data-do="case-edit" data-val="${val}" class="card-summary" title="Edit this card">${summarize(card)}</button>${readToggle("case-skip",card,val)}${only("card-move","Move card","folder",val)}${only("case-detach","Remove card","close",val)}</div>`;
       }).join("")}</div>`).join("")}</section>`;
 }
 function refreshCase(){
@@ -203,12 +205,12 @@ function refreshCase(){
   c.conts.forEach((t,i)=>{
     const missing=t.parts.map((p,j)=>j!==2&&!p.note.trim()&&!p.cards.length?ROLES[j].toLowerCase():"").filter(Boolean);
     const status=$("con-stat-"+i);
-    const count=t.parts.reduce((s,p)=>s+p.cards.length,0);
-    if(status)status.textContent=count+(count===1?" card · ":" cards · ")+D.timing(contDoc(t,i),c.pace).time;
+    const count=t.parts.reduce((s,p)=>s+p.cards.length,0),read=t.parts.reduce((s,p)=>s+reading(p.cards).length,0);
+    if(status)status.textContent=(read===count?count+(count===1?" card":" cards"):read+" of "+count+" cards read")+" · "+D.timing(contDoc(t,i),c.pace).time;
     if(missing.length)gaps.push("C"+(i+1)+" needs "+missing.join(", ")+".");
   });
   if(allCards(c).some(a=>!a.citation.trim()))gaps.push("Check missing citations.");
-  if(allCards(c).some(a=>!a.blocks.flat().some(r=>r.style==="highlight"&&r.text.trim())))gaps.push("Some cards have no highlights.");
+  if(reading(allCards(c)).some(a=>!a.blocks.flat().some(r=>r.style==="highlight"&&r.text.trim())))gaps.push("Some cards have no highlights.");
   $("case-check").innerHTML=gaps.length?'<div class="checks">'+gaps.map(E).join(" ")+'</div>':"";
   const shown=caseRead?D.read(pars):pars;
   const filled=c.intro.trim()||c.outro.trim()||c.resolution.trim()||c.name.trim()||c.conts.some(t=>t.title.trim()||t.parts.some(p=>p.note.trim()||p.cards.length));
@@ -500,7 +502,8 @@ function refreshBlock(){
     $("block-detail").innerHTML=section("Round speech",linkBtn("queue-clear","Clear"))+
       `<div class="round-settings pair">${field("Pace (WPM)",inp("round-pace",roundPace,"",'type="number" min="60" max="500"'))}${field("Minutes",inp("round-min",roundMinutes,"",'type="number" min=".5" max="60" step=".5"'))}</div>
       <div id="round-clock">${timingBar(speechDoc(),roundPace,roundMinutes)}</div>
-      <div class="round-list">${queueBlocks().map((b,i)=>`<div class="spread"><strong>${i+1}. ${E(b.title)}</strong><div class="tools">${only("queue-up","Earlier","up",i,i===0)}${only("queue-down","Later","down",i,i===queue.length-1)}${only("queue-toggle","Remove","close",b.id)}</div></div>`).join("")}</div>
+      <div class="round-list">${queueBlocks().map((b,i)=>`<div class="spread"><strong>${i+1}. ${E(b.title)}</strong><div class="tools">${only("queue-up","Earlier","up",i,i===0)}${only("queue-down","Later","down",i,i===queue.length-1)}${only("queue-toggle","Remove","close",b.id)}</div></div>`+
+        b.cards.map((card,k)=>`<div class="evidence-row round-card${card.skip?" skipped":""}"><span class="card-summary">${summarize(card)}</span>${readToggle("round-skip",card,b.id+"|"+k)}</div>`).join("")).join("")}</div>
       ${queue.length?'<div class="preview-paper">'+paper(speechDoc())+'</div><div class="doc-actions">'+mainBtn("round-copy","Copy rebuttal","copy")+act("round-doc","Word","download")+'</div>':empty("Build your rebuttal","Search for an opponent’s claim. Select blocks to add them to this temporary speech.","","clock")}`;
     return;
   }
@@ -540,7 +543,7 @@ function editBlock(original=null,attached=null){
 }
 function drawAttached(){
   const el=$("attached");
-  el.innerHTML=blockDraft.cards.map((card,k)=>`<div class="evidence-row"><button class="card-summary" data-do="block-card" data-val="${k}">${summarize(card)}</button>${only("attached-up","Move up","up",k,k===0)}${only("attached-remove","Remove","close",k)}</div>`).join("")||"<small>Optional. Attach one or more cut cards.</small>";
+  el.innerHTML=blockDraft.cards.map((card,k)=>`<div class="evidence-row${card.skip?" skipped":""}"><button class="card-summary" data-do="block-card" data-val="${k}">${summarize(card)}</button>${readToggle("attached-skip",card,k)}${only("attached-up","Move up","up",k,k===0)}${only("attached-remove","Remove","close",k)}</div>`).join("")||"<small>Optional. Attach one or more cut cards.</small>";
 }
 function folderId(name){
   name=name.trim();must(name,"Give the folder a name.");
@@ -798,6 +801,7 @@ async function handle(a,v,btn){
     case "case-edit":cardPick("case",{editing:true,i,j,k,initial:c.conts[i].parts[j].cards[k]});break;
     case "case-copy":await copyDoc(caseRead?D.read(caseDoc(c)):caseDoc(c));break;
     case "case-doc":downloadDoc(caseRead?D.read(caseDoc(c)):caseDoc(c),caseName(c)+(caseRead?" speech":""));break;
+    case "case-skip":{const card=c.conts[i].parts[j].cards[k];if(card.skip)delete card.skip;else card.skip=true;changed();break}
     case "case-detach":ask("Remove this card?","Only this placement will be removed.","Remove",()=>{c.conts[i].parts[j].cards.splice(k,1);changed()});break;
     case "cont-new":c.conts.push(newCont());changed();$("cont-"+(c.conts.length-1)).focus();break;
     case "cont-fold":if(collapsed.has(n))collapsed.delete(n);else collapsed.add(n);renderCase();break;
@@ -844,6 +848,7 @@ async function handle(a,v,btn){
     case "block-attach":cardPick("block");break;
     case "block-card":cardPick("block",{editing:true,k:n,initial:blockDraft.cards[n]});break;
     case "attached-up":shift(blockDraft.cards,n,-1);drawAttached();break;
+    case "attached-skip":{const card=blockDraft.cards[n];if(card.skip)delete card.skip;else card.skip=true;drawAttached();break}
     case "attached-remove":blockDraft.cards.splice(n,1);drawAttached();break;
     case "block-save":saveBlock();break;
     case "file-doc":case "file-copy":{
@@ -853,6 +858,7 @@ async function handle(a,v,btn){
     }
     case "round-toggle":round=!round;renderBlocks();break;
     case "queue-toggle":queue=queue.includes(v)?queue.filter(id=>id!==v):[...queue,v];refreshMatches();break;
+    case "round-skip":{const [id,kk]=v.split("|"),card=db.blocks.find(x=>x.id===id)?.cards[Number(kk)];if(card){if(card.skip)delete card.skip;else card.skip=true;save();refreshBlock()}break}
     case "queue-clear":queue=[];refreshMatches();break;
     case "queue-up":case "queue-down":shift(queue,n,a==="queue-up"?-1:1);refreshBlock();break;
     case "round-copy":await copyDoc(speechDoc());break;

@@ -262,3 +262,11 @@ dialog.prep{width:min(640px,calc(100% - 26px));max-height:90dvh;scrollbar-width:
  .prep .tri .prep-field:first-child{grid-column:1/-1}
  .view-title .tools{flex-wrap:wrap}
 }
+
+/* Read / skip a card: skipped cards stay in place but are not timed, copied or exported. */
+.read-toggle{flex:none;font-size:.78rem;font-weight:650;padding:4px 9px;border-radius:999px;border:1px solid var(--frame);color:var(--muted);background:var(--paper);min-height:28px}
+.read-toggle[aria-pressed="true"]{background:var(--light);border-color:transparent;color:var(--accent)}
+.evidence-row.skipped .card-summary{opacity:.5}
+.evidence-row.skipped .card-summary strong{text-decoration:line-through;text-decoration-thickness:1px}
+.round-card{margin:4px 0 4px 18px}
+.round-card .card-summary{cursor:default}

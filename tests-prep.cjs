@@ -45,6 +45,13 @@ async function test(){
   w.moveCard("1,3,0","0,0");c.conts[0].parts[3].cards.push(pasted[0]);
   c.conts[1].parts[1].cards.push(pasted[1]);
   assert.equal(D.timing(w.caseDoc(c),120).words,3+3+2+5+2+3+3+2+4);
+  // Skipped cards stay in the case but are left out of timing and the speech.
+  const skippedWords=D.timing(w.cardDoc(pasted[1]),120).words;pasted[1].skip=true;
+  assert.ok(skippedWords>0);
+  assert.equal(D.timing(w.caseDoc(c),120).words,3+3+2+5+2+3+3+2+4-skippedWords);
+  assert.ok(!D.plain(w.caseDoc(c)).includes("Other <files>"));
+  assert.deepEqual(w.validate({version:1,active:"",cases:[c],folders:[],blocks:[],library:[]}).cases[0].conts[1].parts[1].cards[0].skip,true);
+  delete pasted[1].skip;
   w.renderCase();
   assert.match(w.show(),/Case Builder/);assert.match(w.html("case-paper"),/Test &lt;Case&gt; &amp;/);
   assert.match(w.html("case-check"),/link/);
