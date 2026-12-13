@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const page=fs.readFileSync("dist/index.html","utf8");
 const source=page.split("<script>")[1].split("</script>")[0];
 const model=source.slice(0,source.indexOf("// End of the model"));
-const M=new Function(model+"\nreturn {cleanArticle,sentences,quickCut,alignCard,fromLevels,charLevels,checkCard,similarSource,isPageLabel,CutterError};")();
+const M=new Function(model+"\nreturn {draftCitation,cleanArticle,sentences,quickCut,alignCard,fromLevels,charLevels,checkCard,similarSource,isPageLabel,CutterError};")();
 
 const pdf=`Downloaded from https://www.jstor.org on 12/1/2026
 12 INTERNATIONAL SECURITY 45:3
@@ -83,5 +83,12 @@ test("stale source details are reported",()=>{
 test("API alignment stays strict: any altered quote rejects the cut",()=>{
   const article="Alpha beta gamma. Delta epsilon.";
   assert.throws(()=>M.alignCard(article,{tag:"t",citation:"c",underlined:["Alpha beta gamma."],highlighted:["Alpha beta GAMMA"]}),M.CutterError);
+});
+test("oral credits: one author, two authors, organisations",()=>{
+  const c=meta=>M.draftCitation({meta,date:"12/13/2026"}).split(" [")[0];
+  assert.equal(c("Michelle Aiello, University of Kentucky, May 20, 2019"),"Aiello 19");
+  assert.equal(c("Dana Sample and Lee Placeholder, March 3, 2025, Example Times"),"Sample & Placeholder 25");
+  assert.equal(c("Council on Foreign Relations, 2024"),"Council on Foreign Relations 24");
+  assert.equal(c("Smith and Jones Group, 2023"),"Smith and Jones Group 23");
 });
 if(failures){console.error(failures+" failed");process.exitCode=1}else console.log("Passed cleanup, word-level marks, integrity checks and alignment checks.");
