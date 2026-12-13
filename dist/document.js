@@ -48,15 +48,17 @@ const PrepDoc=(()=>{
   const word="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   const ns="http://schemas.openxmlformats.org/package/2006/relationships";
   const rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  // Named styles follow Verbatim's conventions so cards paste cleanly into Verbatim files.
+  const runStyle={underline:"StyleUnderline",highlight:"Emphasis",credit:"Cite"};
   function runXML(r){
     const [size,color,b,u,h]=styles[r.style]||styles.context;
-    const props='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>'+(b?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size*2+'"/>'+(h?'<w:highlight w:val="yellow"/>':'')+(u?'<w:u w:val="single"/>':'');
+    const props=(runStyle[r.style]?'<w:rStyle w:val="'+runStyle[r.style]+'"/>':'')+'<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>'+(b?'<w:b/>':'')+'<w:color w:val="'+color+'"/><w:sz w:val="'+size*2+'"/>'+(h?'<w:highlight w:val="yellow"/>':'')+(u?'<w:u w:val="single"/>':'');
     return '<w:r><w:rPr>'+props+'</w:rPr>'+r.text.split(/\r?\n/).map(t=>'<w:t xml:space="preserve">'+esc(t)+'</w:t>').join('<w:br/>')+'</w:r>';
   }
   function docx(pars){
     const body=compact(pars).map((p,i)=>{
       const style=p.runs[0].style,head=style==="heading",linked=p.target!=null;
-      const props=(head?'<w:pStyle w:val="Heading1"/>':'')+(['title','heading','caption','tag','cite','credit'].includes(style)?'<w:keepNext/>':'')+
+      const props=(head?'<w:pStyle w:val="Heading1"/>':style==="tag"?'<w:pStyle w:val="Heading4"/>':'')+(['title','heading','caption','tag','cite','credit'].includes(style)?'<w:keepNext/>':'')+
         '<w:spacing w:before="'+(head?210:style==="tag"||style==="caption"?110:0)+'" w:after="60" w:line="268" w:lineRule="auto"/>';
       let runs=p.runs.map(runXML).join("");
       if(linked)runs='<w:hyperlink w:anchor="block_'+Number(p.target)+'">'+runs+'</w:hyperlink>';
@@ -68,7 +70,11 @@ const PrepDoc=(()=>{
       "[Content_Types].xml":xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="'+types+'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="'+types+'styles+xml"/></Types>',
       "_rels/.rels":xml+'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="word/document.xml"/></Relationships>',
       "word/_rels/document.xml.rels":xml+'<Relationships xmlns="'+ns+'"><Relationship Id="rId1" Type="'+rel+'/styles" Target="styles.xml"/></Relationships>',
-      "word/styles.xml":xml+'<w:styles xmlns:w="'+word+'"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style></w:styles>',
+      "word/styles.xml":xml+'<w:styles xmlns:w="'+word+'"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>'+
+        '<w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="3"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>'+
+        '<w:style w:type="character" w:styleId="Cite"><w:name w:val="Style Style Bold + 12 pt"/><w:qFormat/><w:rPr><w:b/></w:rPr></w:style>'+
+        '<w:style w:type="character" w:styleId="StyleUnderline"><w:name w:val="Style Underline"/><w:qFormat/><w:rPr><w:u w:val="single"/></w:rPr></w:style>'+
+        '<w:style w:type="character" w:styleId="Emphasis"><w:name w:val="Emphasis"/><w:qFormat/><w:rPr><w:b/><w:u w:val="single"/></w:rPr></w:style></w:styles>',
       "word/document.xml":xml+'<w:document xmlns:w="'+word+'"><w:body>'+body+'<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="900" w:right="1050" w:bottom="900" w:left="1050" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>'
     });
   }
