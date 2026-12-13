@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-dyZRZaux8iyApx5+nkXDogg2vrOx+CJ+W1gWLhK6Rps='; connect-src https://generativelanguage.googleapis.com https://api.openai.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-0P5uSMUBa5nRV0V+hcwvr2LMyQLTJAx6kKe/XwV++N0='; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="description" content="Cut debate evidence on your device or with ChatGPT without an API key. Copy formatted evidence to Word or Google Docs.">
 <title>Debate Card Cutter • Cases and Blockfiles</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23007356' rx='10'/%3E%3Cg fill='none' stroke='white' stroke-width='2.6'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='12' cy='28' r='4'/%3E%3Cpath d='M15 15 31 29M15 25 31 11'/%3E%3C/g%3E%3C/svg%3E">
@@ -222,6 +222,12 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
 #rows .mk-underline,.word-tools .mk-underline{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 #rows .mk-highlight,.word-tools .mk-highlight{color:#141c18;text-decoration:underline;text-underline-offset:2px;font-weight:600;background:#fef08a}
 #rows .flash{outline:2px solid var(--alert);outline-offset:1px;border-radius:2px}
+.pace{display:inline-flex;align-items:center;gap:4px;margin-left:5px}
+.pace input{width:58px;padding:2px 4px;border:1px solid var(--frame);border-radius:6px;font:inherit;background:var(--input);text-align:right}
+.link-row{display:flex;gap:8px}.link-row .control{flex:1;min-width:0}.link-row .btn{flex:none;white-space:nowrap}
+.auto-cut{display:flex;gap:7px;align-items:center;font-size:.86rem;color:var(--muted);margin-top:7px}
+.link-field .message{margin-top:8px}
+@media(max-width:480px){.link-row{flex-direction:column}}
 .word-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:0 0 8px}
 .word-tools .btn{min-height:36px;padding:6px 11px;font-size:.88rem;gap:6px}
 .word-tools kbd{position:static;letter-spacing:0;background:none;font:600 .7rem var(--text);border:1px solid var(--frame);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
@@ -317,7 +323,7 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
   <div class="modebar">
     <div class="mode-switch" role="group" aria-label="Cutting method">
       <button type="button" id="mode-local" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#ico-scissors"/></svg>Quick cut</button>
-      <button type="button" id="mode-chat" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ico-chat"/></svg>ChatGPT</button>
+      <button type="button" id="mode-chat" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ico-chat"/></svg>Chatbot</button>
       <button type="button" id="mode-api" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#ico-key"/></svg>API key</button>
     </div>
     <p id="mode-desc">Pick sentences on this device using keywords. No sign-in or API key needed.</p>
@@ -330,12 +336,14 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
           <defs><linearGradient id="prism" gradientUnits="userSpaceOnUse" x1="4" y1="20" x2="20" y2="3"><stop stop-color="#ae73ff"/><stop offset=".45" stop-color="#4778f5"/><stop offset="1" stop-color="#53c7fa"/></linearGradient></defs>
           <path fill="url(#prism)" d="M12 0C13.3 7.4 16.5 10.7 24 12 16.5 13.3 13.3 16.6 12 24 10.7 16.6 7.5 13.3 0 12 7.5 10.7 10.7 7.4 12 0Z"/>
         </svg>
+        <svg class="provider-art" hidden id="anthropic-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></svg>
         <svg class="provider-art" hidden id="openai-mark" viewBox="0 0 24 24" aria-hidden="true">
           <g stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path id="knot" d="M8.75 13.9V6.8a5 5 0 0 1 9.5-1.9"/><use href="#knot" transform="rotate(60 12 12)"/><use href="#knot" transform="rotate(120 12 12)"/><use href="#knot" transform="rotate(180 12 12)"/><use href="#knot" transform="rotate(240 12 12)"/><use href="#knot" transform="rotate(300 12 12)"/></g>
         </svg>
         <select class="control" id="provider">
           <option value="gemini">Google Gemini (Free Tier)</option>
           <option value="openai">OpenAI (ChatGPT API)</option>
+          <option value="anthropic">Anthropic (Claude API)</option>
         </select>
         <svg class="icon chev" aria-hidden="true"><use href="#ico-chev"/></svg>
       </div>
@@ -363,6 +371,16 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
         <button type="button" class="textbtn" id="clear"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-trash"/></svg>Clear</button>
       </div>
       <form class="form-body" id="source-form" novalidate autocomplete="off">
+        <div class="field link-field">
+          <div class="labelrow"><label for="link">Article link <span class="optional">(optional)</span></label><button type="button" class="textbtn" id="open-page"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-file"/></svg>Open saved page</button></div>
+          <div class="link-row">
+            <input type="url" class="control" id="link" inputmode="url" spellcheck="false" placeholder="Paste a link to fill in the article and source">
+            <button type="button" class="btn" id="get-link"><svg class="icon" aria-hidden="true"><use href="#ico-paste"/></svg><span>Get article</span></button>
+          </div>
+          <label class="check-line auto-cut"><input type="checkbox" id="auto-cut" checked> Cut a card as soon as the article loads</label>
+          <input type="file" id="page-file" accept=".html,.htm,.xhtml,.txt,text/html,text/plain" hidden>
+          <div id="link-message" class="message" role="status" hidden></div>
+        </div>
         <div class="field">
           <div class="labelrow"><label for="metadata">Source name / metadata</label></div>
           <input type="text" class="control" id="metadata" required placeholder="Author, credentials, date, publication, URL">
@@ -458,7 +476,7 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
         <div class="stats">
           <span id="verified"><svg class="icon" aria-hidden="true"><use href="#ico-shield"/></svg><span id="proof">Exact match</span></span>
           <button type="button" id="adjust" class="textbtn main-action"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-pen"/></svg>Adjust</button>
-          <span><svg class="icon" aria-hidden="true"><use href="#ico-clock"/></svg><span id="duration"></span></span>
+          <span><svg class="icon" aria-hidden="true"><use href="#ico-clock"/></svg><span id="duration"></span><label class="pace"><input id="cut-pace" type="number" min="80" max="400" step="10" value="168" aria-label="Speaking speed in words per minute"> WPM</label></span>
         </div>
         <ul id="checks" class="card-checks" aria-label="Card checks"></ul>
         <button type="button" class="btn primary" id="copy"><svg class="icon" aria-hidden="true"><use href="#ico-copy"/></svg><span>Copy card for Word / Docs</span></button>
@@ -487,10 +505,10 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
     <span class="step">1</span>
     <div>
       <h3 id="transfer-status" role="status">Copy your prompt</h3>
-      <p>Paste it into your current ChatGPT conversation and send it. The prompt includes your article, tag, and source details.</p>
+      <p>Paste it into ChatGPT, Claude, Gemini or another chatbot and send it. The prompt includes your article, tag, and source details.</p>
       <div class="transfer-links">
         <button class="btn" id="copy-again" type="button"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-copy"/></svg>Copy prompt</button>
-        <a href="https://chatgpt.com/" rel="noopener noreferrer" target="_blank">Open ChatGPT</a>
+        <a href="https://chatgpt.com/" rel="noopener noreferrer" target="_blank">ChatGPT</a><a href="https://claude.ai/new" rel="noopener noreferrer" target="_blank">Claude</a><a href="https://gemini.google.com/" rel="noopener noreferrer" target="_blank">Gemini</a>
       </div>
       <details id="show-prompt">
         <summary>View prompt</summary>
@@ -503,7 +521,7 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
     <div>
       <h3><label for="incoming">Paste the reply here</label></h3>
       <p>Copy ChatGPT’s entire code block. The cutter looks up each sentence in your original article.</p>
-      <textarea id="incoming" aria-label="ChatGPT reply" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Paste the reply from ChatGPT…"></textarea>
+      <textarea id="incoming" aria-label="Chatbot reply" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Paste the chatbot’s reply…"></textarea>
       <div id="import-warning" class="message" hidden role="alert"></div>
       <div class="dialog-actions">
         <button class="btn" id="read-reply" type="button"><svg class="icon small-icon" aria-hidden="true"><use href="#ico-paste"/></svg>Paste</button>
@@ -538,8 +556,8 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
   <p>Start with the source name, date, and URL. Paste the original article, add an optional claim, and choose a length.</p>
   <h3>Quick cut</h3>
   <p>Press <b>Cut Card</b> to get a local first draft. The app ranks sentences using your keywords, recurring terms, and evidence such as statistics. It can miss context. Use <b>Adjust</b> to check the tag and citation, then select words and press <b>H</b> to highlight, <b>U</b> to underline or <b>X</b> for context. The checks under the card flag skipped negations, tags that claim more than the evidence, and source details left over from another article.</p>
-  <h3>ChatGPT</h3>
-  <p>Choose <b>Copy prompt for ChatGPT</b>. Send the prompt in your own ChatGPT conversation and copy its reply back here. ChatGPT picks sentence numbers. The cutter retrieves the exact words from your source. No API key is needed.</p>
+  <h3>Chatbot</h3>
+  <p>Choose <b>Copy prompt</b>. Send the prompt in your own ChatGPT, Claude or Gemini conversation and copy its reply back here. The chatbot picks sentence numbers. The cutter retrieves the exact words from your source. No API key is needed.</p>
   <h3>API key</h3>
   <p>If you already have your own Google or OpenAI API key, you can connect directly. This mode is optional.</p>
   <h3>Review before you read</h3>
@@ -556,14 +574,15 @@ body:not([data-method=api]) .article-box textarea{height:clamp(158px,calc(100vh 
   <div class="dialog-heading"><h2 id="privacy-title">Your API key and text</h2><button class="iconbtn" data-close aria-label="Close privacy details"><svg class="icon"><use href="#ico-close"/></svg></button></div>
   <p>Quick cut runs on your device without a network request. ChatGPT mode copies a prompt to your clipboard. You choose where to paste it. Sending the prompt to ChatGPT shares its contents there, including the source text.</p>
   <h3>Optional API connection</h3>
+  <p>Link import sends the link to this site’s own server, which downloads that page and returns it to your browser. Nothing is stored. Paywalled or sign-in pages are not bypassed. Open saved page reads the file on your device without sending it anywhere.</p>
   <p>Use a trusted, private device. Each key is stored unencrypted in this browser’s local storage for this page. Anyone with access to your browser profile may be able to read it. Use the × in the key field to forget the selected key.</p>
   <h3>What leaves your browser</h3>
   <p>In API key mode, testing sends your key and a short test prompt directly to the provider. Cutting also sends the source details, tag, length, and full article. AI drafting sends only the displayed draft prompt and instructions to the provider you choose. Provider data policies, quotas, and charges apply.</p>
   <h3>Saved debate prep</h3>
   <p>Cases, saved cards, folders and blocks stay in this browser profile on this device. Anyone using this profile can see them. Clearing site data erases your prep. Download a backup before switching devices or clearing storage. Backups exclude API settings and unsaved cutter drafts.</p>
   <h3>Models</h3>
-  <p>Google Gemini uses gemini-3.5-flash-lite. OpenAI uses gpt-5-mini. Only API key mode requires provider access.</p>
-  <div class="guide-links"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI API keys</a></div>
+  <p>Google Gemini uses gemini-3.5-flash-lite. OpenAI uses gpt-5-mini. Anthropic uses claude-haiku-5-5. Only API key mode requires provider access.</p>
+  <div class="guide-links"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI API keys</a><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic API keys</a></div>
 </dialog>
 <dialog id="confirm" aria-labelledby="confirm-title">
   <div class="dialog-heading"><h2 id="confirm-title">Clear this card?</h2></div>
@@ -578,7 +597,9 @@ const providers = {
   gemini: { name: "Google Gemini", keyPage: "https://aistudio.google.com/apikey",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent" },
   openai: { name: "OpenAI", keyPage: "https://platform.openai.com/api-keys",
-    endpoint: "https://api.openai.com/v1/chat/completions" }
+    endpoint: "https://api.openai.com/v1/chat/completions" },
+  anthropic: { name: "Anthropic Claude", keyPage: "https://console.anthropic.com/settings/keys",
+    endpoint: "https://api.anthropic.com/v1/messages" }
 };
 const fields = ["tag", "citation", "underlined", "highlighted"];
 const lengths = {
@@ -631,6 +652,12 @@ function makeRequest(id, key, draft) {
       body.messages.unshift({role:"developer",content:instructions});
       body.response_format = {type:"json_schema",json_schema:{name:"debate_card",strict:true,schema:schema(false)}};
     }
+  } else if(id === "anthropic"){
+    headers["x-api-key"] = key;
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+    body = { model:"claude-haiku-5-5", max_tokens:test ? 16 : 8192, messages:[{role:"user",content:prompt}] };
+    if(!test) body.system = instructions+"\nReply with one JSON object containing exactly the keys tag, citation, underlined and highlighted, and nothing else.";
   } else throw new Error("Unknown provider");
   return {url:providers[id].endpoint, options:{
     method:"POST", credentials:"omit", cache:"no-store", redirect:"error",
@@ -661,6 +688,10 @@ function getReply(id, response){
       throw new CutterError("The provider declined this passage. Choose a different passage.");
     if(c?.finishReason==="MAX_TOKENS") throw new CutterError("The reply was cut short. Try a shorter excerpt.");
     content=(c?.content?.parts||[]).filter(p=>!p.thought && typeof p.text==="string").map(p=>p.text).join("");
+  } else if(id==="anthropic"){
+    if(response?.stop_reason==="refusal") throw new CutterError("The provider declined this passage. Choose a different passage.");
+    if(response?.stop_reason==="max_tokens") throw new CutterError("The reply was cut short. Try a shorter excerpt.");
+    content=(response?.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
   } else {
     const c=response?.choices?.[0];
     if(c?.message?.refusal || c?.finish_reason==="content_filter") throw new CutterError("The provider declined this passage. Choose a different passage.");
@@ -678,7 +709,7 @@ async function requestAI(id,key,draft,signal){
   if(!response.ok)throw providerError(response.status,data,id);
   const text=getReply(id,data);
   if(!draft)return true;
-  try{return JSON.parse(text)}catch{throw new CutterError("The reply was not valid card data. No text was changed. Try again.")}
+  try{return JSON.parse(text.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,""))}catch{throw new CutterError("The reply was not valid card data. No text was changed. Try again.")}
 }
 function ensure(ok,message){if(!ok)throw new CutterError(message)}
 function alignCard(article,output){
@@ -772,9 +803,9 @@ function isPageLabel(line){
 const singleLine=text=>cleanLayout(text).replace(/\n+/g," ");
 const countWords=t=>(t.match(/\S+/gu)||[]).filter(t=>/[\p{L}\p{N}]/u.test(t)).length;
 const highlights=card=>card.pieces.filter(p=>p.style==="highlight").map(p=>card.article.slice(p.start,p.end));
-function durationLabel(card){
-  const n=countWords(highlights(card).join(" ")), s=Math.max(1,Math.round(n*60/168));
-  return n.toLocaleString()+" highlighted "+(n===1?"word":"words")+" · "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" at 168 WPM";
+function durationLabel(card,wpm=168){
+  const n=countWords(highlights(card).join(" ")), s=Math.max(1,Math.round(n*60/wpm));
+  return n.toLocaleString()+" highlighted "+(n===1?"word":"words")+" · "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" at";
 }
 // Offline example. Preset selections go through the same index checks as API responses.
 const sampleSections=[
@@ -953,7 +984,7 @@ function matchesDraft(job,id){
 function importChat(job,text){
   const raw=text.trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
   let output;
-  try{output=JSON.parse(raw)}catch{throw new CutterError("Copy the complete JSON reply from ChatGPT, including the braces.")}
+  try{output=JSON.parse(raw)}catch{throw new CutterError("Copy the complete JSON reply from the chatbot, including the braces.")}
   ensure(output && typeof output==="object" && matchesDraft(job,output.id),"This reply doesn’t match your draft. Copy the current prompt and send it to ChatGPT again.");
   ensure(Object.keys(output).length===5 && ["id",...fields].every(key=>Object.hasOwn(output,key)),"The reply has unexpected fields. Ask ChatGPT to follow the original JSON format.");
   const levels=job.rows.map(()=>0);
@@ -1109,14 +1140,15 @@ function keyState(){
 function loadProvider(){
   const id=account.value;
   secret.value=saved("key."+id);reveal(false);
-  secret.placeholder="Enter your "+(id==="gemini"?"Gemini":"OpenAI")+" API key";
+  secret.placeholder="Enter your "+({gemini:"Gemini",openai:"OpenAI",anthropic:"Anthropic"})[id]+" API key";
   $("key-link").href=providers[id].keyPage;
   $("key-link").setAttribute("aria-label","Get API key for "+providers[id].name);
   $("gemini-mark").toggleAttribute("hidden",id!=="gemini");
   $("openai-mark").toggleAttribute("hidden",id!=="openai");
+  $("anthropic-mark").toggleAttribute("hidden",id!=="anthropic");
   keyState();
 }
-account.value=saved("provider")==="openai"?"openai":"gemini";
+account.value=Object.hasOwn(providers,saved("provider")||"")?saved("provider"):"gemini";
 loadProvider();
 account.onchange=()=>{persist("provider",account.value);loadProvider()};
 secret.oninput=()=>{persist("key."+account.value,secret.value.trim());keyState()};
@@ -1315,7 +1347,7 @@ function preview(mode){
 }
 function render(card,exampleMode=false){
   currentCard=card;isSample=exampleMode;
-  $("duration").textContent=durationLabel(card);
+  $("duration").textContent=durationLabel(card,cutPace());
   $("proof").textContent=exampleMode?"Example card":"Exact match";
   $("verified").title=exampleMode?"Built-in example. No API call was made.":"Every evidence selection matches the article in source order.";
   preview("ready");setView("compact");drawChecks($("checks"),card);
@@ -1336,6 +1368,7 @@ function invalidate(){
   $("sheet").replaceChildren();preview("empty");
 }
 form.addEventListener("input",e=>{
+  if(e.target.id==="link"||e.target.id==="auto-cut")return;
   clearTransfer();
   // Source details belong to the article they were typed for, or to the first article pasted after them.
   if(e.target.id==="metadata")metaArticle=article.value;
@@ -1475,7 +1508,7 @@ if(/Mac|iPhone|iPad/.test(navigator.platform))$("shortcut").textContent="⌘ ↵
 let method="local",handoff=null;
 const methodText={
   local:["Quick cut","Select sentences by keyword and context on this device. No sign-in or API key needed.","Cut Card","scissors"],
-  chat:["ChatGPT","Copy a prompt into ChatGPT, then paste its reply here. No API key needed.","Copy prompt for ChatGPT","copy"],
+  chat:["Chatbot","Copy a prompt into ChatGPT, Claude or Gemini, then paste its reply here. No API key needed.","Copy prompt","copy"],
   api:["API key","Send the article directly to your chosen provider using your own API key.","Cut Card","scissors"]
 };
 function setMethod(next){
@@ -1490,8 +1523,8 @@ function setMethod(next){
   $("shortcut").style.display=chat?"none":"";
   icon($("cut"),methodText[next][3]);
   $("privacy-summary").textContent=api?"Keys are saved in this browser and sent only to the selected provider.":
-    chat?"Nothing is sent automatically. You decide what to paste into ChatGPT.":"Quick cut works locally. Your article stays in this tab.";
-  $("blank-sub").textContent=chat?"Add your source and article, then copy a prompt to use in this chat or any ChatGPT conversation.":
+    chat?"Nothing is sent automatically. You decide what to paste into a chatbot.":"Quick cut works locally. Your article stays in this tab.";
+  $("blank-sub").textContent=chat?"Add your source and article, then copy a prompt to use in ChatGPT, Claude, Gemini or another chatbot.":
     api?"Cut a card to preview the citation, underlined evidence, and highlighted text.":"Paste your article to get a first cut. You can adjust every word before copying.";
   $("tag").placeholder=next==="local"?"Leave blank to use a key sentence":"Leave blank to find the strongest claim";
   say($("form-error"));
@@ -1517,7 +1550,7 @@ async function copyPrompt(){
     try{copied=document.execCommand("copy")}catch{}
   }
   if(copied){
-    $("transfer-status").textContent="Prompt copied. Send it in ChatGPT.";
+    $("transfer-status").textContent="Prompt copied. Send it to your chatbot.";
     $("copy-again").childNodes[$("copy-again").childNodes.length-1].textContent="Copy again";
     $("show-prompt").open=false;$("incoming").focus();
   }else{
@@ -1581,6 +1614,10 @@ function cutByMethod(){
   }
 }
 let editable=null,metaArticle="";
+// Read time counts highlighted words only, at your own speaking speed.
+const cutPace=()=>Math.min(400,Math.max(80,Number($("cut-pace").value)||168));
+$("cut-pace").value=String(Math.min(400,Math.max(80,Number(saved("pace"))||168)));
+$("cut-pace").addEventListener("change",()=>{$("cut-pace").value=String(cutPace());persist("pace",String(cutPace()));if(currentCard)$("duration").textContent=durationLabel(currentCard,cutPace())});
 // Source details typed for one article shouldn't silently follow another.
 const metaStale=()=>!!($("metadata").value.trim()&&metaArticle&&!similarSource(metaArticle,article.value));
 const checkLabels={error:"Fix",warn:"Check",note:"Note"};
@@ -1693,5 +1730,7 @@ wordCount();
 </script>
 <script src="document.js"></script>
 <script src="prep.js"></script>
+<script src="readability.js"></script>
+<script src="import.js"></script>
 </body>
 </html>

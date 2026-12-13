@@ -270,3 +270,6 @@ dialog.prep{width:min(640px,calc(100% - 26px));max-height:90dvh;scrollbar-width:
 .evidence-row.skipped .card-summary strong{text-decoration:line-through;text-decoration-thickness:1px}
 .round-card{margin:4px 0 4px 18px}
 .round-card .card-summary{cursor:default}
+.evidence-row:has(> .read-toggle){grid-template-columns:auto 1fr auto auto auto}
+#attached .evidence-row:has(> .read-toggle){grid-template-columns:1fr auto auto auto}
+.evidence-row.round-card{grid-template-columns:1fr auto}

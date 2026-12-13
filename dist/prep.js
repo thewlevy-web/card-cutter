@@ -687,6 +687,8 @@ async function requestDraft(btn){
   const prompt=s.prompt+"\nFor this API return JSON directly with no code fences.";
   if(id==="gemini"){
     body.contents[0].parts[0].text=prompt;body.generationConfig={maxOutputTokens:8192,responseMimeType:"application/json",responseSchema:schema};
+  }else if(id==="anthropic"){
+    body.messages[0].content=prompt;body.max_tokens=8192;
   }else{
     schema.additionalProperties=schema.properties.changes.items.additionalProperties=false;
     body.messages[0].content=prompt;body.max_completion_tokens=8192;
