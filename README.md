@@ -25,6 +25,23 @@ On Vercel, import the repository as is: `vercel.json` publishes `dist`, and `api
 
 Saved prep is local to the browser profile and site origin. Backups contain prep data, exclude provider settings, and should stay private. API keys are stored unencrypted in browser storage. Use only a trusted profile. Never put a real key in source control. Optional API actions send selected data to the configured provider. Review the prompt before sharing it.
 
+## Google Drive in the app
+
+Everyone who uses the app can connect **their own** Google Drive (the **Google Drive** button next to Backups) to back up prep automatically, move it between devices, import auto-cut cards, and save Word files there. The app asks only for the `drive.file` permission, so it sees nothing in a person's Drive except the **Debate Card Cutter** folder it creates. Sign-ins stay in the browser tab (about an hour) and never touch the server.
+
+Whoever hosts the app sets this up once:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+2. **Google Auth Platform → Branding:** app name, support email, your app's address as the home page, and `https://YOUR-APP/privacy.html` as the privacy policy (this page is included).
+3. **Data access:** add the scope `https://www.googleapis.com/auth/drive.file`.
+4. **Clients → Create client → Web application.** Authorized JavaScript origin: `https://YOUR-APP`. Authorized redirect URI: `https://YOUR-APP/oauth.html`. For local testing, also add `http://localhost:8080` and `http://localhost:8080/oauth.html`.
+5. Paste the client ID into `dist/drive-config.js` and deploy.
+6. **Audience:** while the app is in "Testing", only test users you add can connect, and their sign-ins expire after 7 days. Choose **Publish app** so anyone can connect. Google may ask for the branding details from step 2 first.
+
+If `drive-config.js` has no client ID, the Drive button explains that Drive isn't set up on that copy.
+
+Scheduled runs (`automation/`) can upload to Drive too. Use the same Google Cloud project for both, so the app's **Restore or import** list can find the automation's files. If they don't appear, download the import file from the run and use Backups → Import.
+
 ## Scheduled card cutting
 
 `automation/` finds new sources for your arguments every day (news search, open-access papers, think-tank feeds and your own links), cuts and checks cards with the app's own code, and delivers a Word backfile plus a Library import file, as a download from the GitHub run or into a Google Drive folder. See [automation/README.md](automation/README.md).

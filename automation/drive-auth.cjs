@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // One-time Google Drive setup for a personal Google account. Run on your own computer:
 //   node automation/drive-auth.cjs YOUR_CLIENT_ID YOUR_CLIENT_SECRET
-// It opens Google sign-in, creates an "Auto cards" folder in your Drive and prints the four values
+// It opens Google sign-in, creates a "Debate Card Cutter" folder (the one the app uses) in your Drive and prints the four values
 // to add as GitHub repository secrets. Needs an OAuth client of type "Desktop app" (see automation/README.md).
 "use strict";
 const http=require("node:http"),crypto=require("node:crypto");
 const {SCOPE_OAUTH}=require("./lib/drive.cjs");
-const [clientId,clientSecret,folderName="Auto cards"]=process.argv.slice(2);
+const [clientId,clientSecret,folderName="Debate Card Cutter"]=process.argv.slice(2);
 if(!clientId||!clientSecret){console.error("Usage: node automation/drive-auth.cjs CLIENT_ID CLIENT_SECRET [folder name]");process.exit(1)}
 const state=crypto.randomBytes(16).toString("hex");
 const server=http.createServer(async(req,res)=>{

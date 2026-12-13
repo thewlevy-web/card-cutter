@@ -37,11 +37,13 @@ Other settings: `maxCards` (per run), `length` (`short`, `medium`, `long`), `min
 
 ## Send the files to Google Drive (optional)
 
+This puts each run's files in **your** Drive. Everyone who uses the app can also connect their own Drive inside the app (Google Drive button) to import those files; see the main README.
+
 **Personal Google account**
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable the **Google Drive API**, and create an **OAuth client ID** of type **Desktop app**. On the consent screen, add yourself as a test user.
 2. On your computer, in this repo: `npm install --prefix automation`, then
    `node automation/drive-auth.cjs YOUR_CLIENT_ID YOUR_CLIENT_SECRET`
-   Sign in when asked. It creates an **Auto cards** folder in your Drive and prints four values.
+   Sign in when asked. It creates a **Debate Card Cutter** folder in your Drive (the same folder the app uses) and prints four values.
 3. Add them as repository secrets: `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`, `GDRIVE_FOLDER_ID`.
 
 The tool can only see files and folders it created, not the rest of your Drive.

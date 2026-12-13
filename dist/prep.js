@@ -51,7 +51,7 @@ function save(){
       blocked=true;alertStore("Prep changed in another tab. Download a backup of this tab, then reload to avoid overwriting either version.");return false;
     }
     const next=JSON.stringify(db);localStorage.setItem(KEY,next);last=next;
-    alertStore("");return true;
+    alertStore("");driveSoon();return true;
   }catch{alertStore("Couldn’t save to this browser. Download a backup before closing this tab.");return false}
 }
 const folderName=id=>db.folders.find(f=>f.id===id)?.name||"Unfiled";
@@ -103,7 +103,15 @@ async function copyDoc(pars){
     const range=document.createRange();range.selectNodeContents($("manual-copy"));const s=window.getSelection();s.removeAllRanges();s.addRange(range);
   }
 }
-function downloadDoc(pars,name){D.save(D.docx(pars),name+".docx")}
+function downloadDoc(pars,name){
+  const blob=D.docx(pars);D.save(blob,name+".docx");
+  const G=globalThis.PrepDrive;
+  if(G?.prefs().words&&G.known()){
+    if(!G.connected()){notify("Saved to this device. Reconnect Google Drive to save Word files there too.");refreshDriveButton();return}
+    G.upload(name.replace(/[\\/:*?"<>|]/g,"-").slice(0,140)+".docx",blob,"application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+      .then(()=>notify("Saved to this device and to Google Drive."),e=>notify(e.message));
+  }
+}
 const glyphs={
   plus:"M12 5v14M5 12h14",download:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",folder:"M2 6V4h7l3 3h10v13H2zM2 10h20",book:"M4 4v16M9 4v16m4-16v16m3-16 5 16",
   up:"m6 15 6-6 6 6",down:"m6 9 6 6 6-6",spark:"m10 4 2.5 7L19 13l-6.5 2.5L10 22l-2.5-6.5L1 13l6.5-2L10 4ZM19 2v6m-3-3h6",
@@ -756,6 +764,57 @@ async function loadBackup(){
 }
 
 
+// Google Drive: each person connects their own Drive (see drive.js).
+let driveTimer=null,driveState="";
+function driveSoon(){
+  const G=globalThis.PrepDrive;if(!G?.prefs().auto||!G.known())return;
+  clearTimeout(driveTimer);
+  driveTimer=setTimeout(async()=>{
+    if(!G.connected()){driveState="paused";refreshDriveButton();return}
+    try{await G.backup(JSON.stringify(validate(db)));driveState="saved"}catch(e){driveState=e.reconnect?"paused":"error"}
+    refreshDriveButton();
+  },4000);
+}
+function refreshDriveButton(){
+  const G=globalThis.PrepDrive,btn=$("drive-open");if(!btn||!G)return;
+  const label=!G.configured()?"Google Drive":G.connected()?(driveState==="error"?"Drive: backup failed":driveState==="saved"?"Drive: backed up":"Drive connected"):G.known()?"Reconnect Drive":"Connect Drive";
+  btn.querySelector("span").textContent=label;btn.title=label;
+  btn.dataset.state=G.connected()?(driveState==="error"?"bad":"good"):G.known()?"paused":"off";
+}
+async function driveDialog(){
+  const G=globalThis.PrepDrive;
+  if(!G.configured()){
+    openDialog(modal,"Google Drive","<p>Google Drive isn’t set up on this copy of the app yet. Whoever hosts it needs to add a Google client ID once (see the README section “Google Drive in the app”). After that, everyone who uses the app can connect their own Drive.</p>",cancel());return;
+  }
+  if(!G.connected()){
+    openDialog(modal,"Google Drive",`<p>Connect your own Google Drive to back up your prep, move it between devices, import auto-cut cards and save Word files there.</p>
+      <p>The app can only see and change files it creates, in a folder called <b>Debate Card Cutter</b>. It can’t open anything else in your Drive. Your sign-in lasts about an hour in this tab; reconnect any time.</p>`,
+      cancel()+mainBtn("drive-connect",G.known()?"Reconnect Google Drive":"Connect Google Drive","plug"));return;
+  }
+  openDialog(modal,"Google Drive",'<p id="drive-who">Connected.</p><div id="drive-body"><p>Loading…</p></div>',cancel()+act("drive-disconnect","Disconnect","close"));
+  try{
+    const [who,dir]=await Promise.all([G.whoami(),G.folder()]);
+    $("drive-who").textContent="Connected as "+(who.emailAddress||who.displayName||"your Google account")+".";
+    const p=G.prefs();
+    $("drive-body").innerHTML=`<p><a href="${E(dir.webViewLink||"https://drive.google.com/")}" target="_blank" rel="noopener noreferrer">Open your Debate Card Cutter folder</a></p>
+      <label class="check-line"><input type="checkbox" id="drive-auto" ${p.auto?"checked":""}> Back up automatically when I change something</label>
+      <label class="check-line"><input type="checkbox" id="drive-words" ${p.words?"checked":""}> Also save Word files to Drive</label>
+      <div class="doc-actions">${mainBtn("drive-backup","Back up now","download")}${act("drive-list","Restore or import…","file")}</div>
+      <div id="drive-files"></div>`;
+  }catch(e){problem(e);if(e.reconnect)driveDialog()}
+}
+async function driveFiles(){
+  const G=globalThis.PrepDrive,files=await G.listImports();
+  $("drive-files").innerHTML=files.length?'<h3>Import from Drive</h3><p>Adds new items and skips copies you already have.</p>'+files.map(f=>`<div class="spread drive-file"><span><strong>${E(f.name)}</strong><small> · ${E(new Date(f.modifiedTime).toLocaleString())}</small></span>${act("drive-import","Import","file",f.id)}</div>`).join(""):"<p>No backups or import files in your Drive yet.</p>";
+}
+async function driveImport(id){
+  const G=globalThis.PrepDrive;let parsed;
+  try{parsed=validate(await G.readJSON(id))}catch(e){throw e.reconnect?e:Error("That file isn’t a backup or import file from this app.")}
+  const next=mergePrep(db,parsed),n=["cases","library","blocks","folders"].reduce((v,k)=>v+next[k].length-db[k].length,0);
+  if(!n){notify("All items are already here.");return}
+  ask("Import "+n+" new items?","Existing cases, blocks and cards will be kept.","Import",()=>{db=next;closePrep(modal);changed("Imported "+n+" new items from Google Drive.")});
+}
+
 function closePrep(dlg){
   if(dlg===assist){aiState=null;aiController?.abort()}
   if(pasteState?.dlg===dlg)pasteState=null;
@@ -784,6 +843,12 @@ async function handle(a,v,btn){
     case "dismiss":closePrep(dlg);break;
     case "go-cut":switchTab("cutter");break;
     case "backup":backups();break;
+    case "drive":await driveDialog();break;
+    case "drive-connect":await globalThis.PrepDrive.connect();driveState="";refreshDriveButton();await driveDialog();notify("Google Drive connected.");break;
+    case "drive-backup":{btn.disabled=true;try{const f=await globalThis.PrepDrive.backup(JSON.stringify(validate(db)));driveState="saved";refreshDriveButton();notify("Backed up to Google Drive as “"+f.name+"”.")}finally{btn.disabled=false}break}
+    case "drive-list":await driveFiles();break;
+    case "drive-import":await driveImport(v);break;
+    case "drive-disconnect":ask("Disconnect Google Drive?","Files already in your Drive stay there. This browser stops backing up and forgets the connection.","Disconnect",async()=>{await globalThis.PrepDrive.disconnect();driveState="";refreshDriveButton();closePrep(modal);notify("Google Drive disconnected.")});break;
     case "backup-save":D.save(new Blob([JSON.stringify(validate(db))],{type:"application/json"}),"Debate-prep-"+new Date().toISOString().slice(0,10)+".json");break;
     case "backup-load":await loadBackup();break;
     case "cut-case":cardPick("case",{initial:fromCutter()});break;
@@ -925,6 +990,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const id=e.target.id,v=e.target.value;
+  if(id==="drive-auto"||id==="drive-words"){globalThis.PrepDrive.setPrefs({[id==="drive-auto"?"auto":"words"]:e.target.checked});if(id==="drive-auto"&&e.target.checked)driveSoon();notify(e.target.checked?"Turned on.":"Turned off.");return}
   if(id==="case-pick")chooseCase(v);
   if(id==="target-case")destinationFields();
   if(id==="target-cont")$("target-extra").innerHTML=v==="new"?field("Contention title",inp("target-heading","","New contention")):"";
@@ -960,4 +1026,5 @@ window.addEventListener("storage",e=>{
     blocked=true;alertStore("Your prep changed in another tab. Back up unsaved edits and reload for the latest version.");
   }
 });
+refreshDriveButton();
 })();

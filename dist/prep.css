@@ -273,3 +273,7 @@ dialog.prep{width:min(640px,calc(100% - 26px));max-height:90dvh;scrollbar-width:
 .evidence-row:has(> .read-toggle){grid-template-columns:auto 1fr auto auto auto}
 #attached .evidence-row:has(> .read-toggle){grid-template-columns:1fr auto auto auto}
 .evidence-row.round-card{grid-template-columns:1fr auto}
+/* Google Drive button sits with Backups on the right of the tab bar. */
+#drive-open{margin-left:auto;padding-bottom:11px}
+#drive-open .icon{width:17px;height:17px}
+@media(max-width:700px){#drive-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#drive-open .icon{display:inline-block!important;width:19px;height:19px}#drive-open{padding-inline:4px}}

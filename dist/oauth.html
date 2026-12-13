@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-183BoEz3AJ2+Pu7mo91SFsCioF0STcNDvC9H3IQ+784='; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Connecting Google Drive…</title>
+<style>body{font:1rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#172624;background:#f4f7f6;display:grid;place-items:center;min-height:90vh;margin:0}p{max-width:30ch;text-align:center}</style>
+</head>
+<body><p id="msg">Connecting Google Drive…</p>
+<script>
+(()=>{
+  // Google returns here with the sign-in result in the address fragment. Hand it to the app tab, then close.
+  const p=new URLSearchParams(location.hash.slice(1)||location.search.slice(1));
+  const msg={type:"cutter-oauth",state:p.get("state"),access_token:p.get("access_token"),expires_in:p.get("expires_in"),error:p.get("error")};
+  history.replaceState(null,"",location.pathname);
+  try{new BroadcastChannel("cutter-oauth").postMessage(msg)}catch{}
+  try{if(window.opener)window.opener.postMessage(msg,location.origin)}catch{}
+  document.getElementById("msg").textContent=msg.access_token?"Google Drive connected. You can close this window.":"Sign-in didn’t finish. You can close this window and try again.";
+  setTimeout(()=>window.close(),400);
+})();
+</script>
+</body>
+</html>
